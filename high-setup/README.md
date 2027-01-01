@@ -34,5 +34,6 @@ Build, in this order (`HIGH_VERSION` is `../high`'s version, such as `2026.12.22
 5. In `../high`: `cargo build --release -p phoenix-inject` with `HIGH_LOADER` set to that DLL, and `HIGH_VERSION`, and `HIGH_DIST` set to `../phoenix-plugins/dist`. The `high.exe` this makes carries every plugin and is the one file to send to someone.
 6. Here: `cargo build --release` with `HIGH_EXE` set to that program, and `HIGH_VERSION`.
 
-Paths of the computer that builds end up in the programs. To keep them out, set `RUSTFLAGS` to
-`--remap-path-prefix=<your home>=home` for every step, and `CFLAGS` to `-ffile-prefix-map=<your home>=home`.
+Paths of the computer that builds end up in the programs. To keep your user name out, build in a folder outside your
+home, such as `C:\build`, with `CARGO_TARGET_DIR` there too, and set `RUSTFLAGS` to
+`--remap-path-prefix=<your home>=home`. The C code's paths are UTF-16 text, so look for those too when you check.
