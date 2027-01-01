@@ -18,7 +18,7 @@ The plugins are:
 
 Discord's own files are not changed, but high points Discord's shortcuts at its launcher.
 
-high never updates itself or its plugins. When Discord moves past the builds in `../high/web/discord.json`, it has to
+high.exe offers a newer high from GitHub when it was built with `HIGH_RELEASE`. When Discord moves past the builds in `../high/web/discord.json`, it has to
 be built again from newer source.
 
 Build, in this order (`HIGH_VERSION` is `../high`'s version, such as `2026.12.22.1954-3b302f7-pre.1`):
@@ -31,7 +31,7 @@ Build, in this order (`HIGH_VERSION` is `../high`'s version, such as `2026.12.22
 3. Pack all plugins into `../phoenix-plugins/dist` with `../high`'s `plugin-pack`. This program embeds that folder.
 4. In `../high`: `cargo build --release -p phoenix-loader` with `SUNBIRD_VERSION` (without `-pre.1`) and
    `SUNBIRD_PRERELEASE=1` set. This needs LLVM's `clang-cl`.
-5. In `../high`: `cargo build --release -p phoenix-inject` with `HIGH_LOADER` set to that DLL, and `HIGH_VERSION`, and `HIGH_DIST` set to `../phoenix-plugins/dist`. The `high.exe` this makes carries every plugin and is the one file to send to someone.
+5. In `../high`: `cargo build --release -p phoenix-inject` with `HIGH_LOADER` set to that DLL, and `HIGH_VERSION`, and `HIGH_DIST` set to `../phoenix-plugins/dist`. For a release, set `HIGH_RELEASE` to its version, such as `1.1.0`, and publish it with the tag `v1.1.0` and the file name `high.exe`, which is where older ones look. The `high.exe` this makes carries every plugin and is the one file to send to someone.
 6. Here: `cargo build --release` with `HIGH_EXE` set to that program, and `HIGH_VERSION`.
 
 Paths of the computer that builds end up in the programs. To keep your user name out, build in a folder outside your

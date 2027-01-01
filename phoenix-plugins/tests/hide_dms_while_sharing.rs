@@ -67,6 +67,11 @@ scenario!(runs_the_real_library, |app| {
       home.join("native.json"),
       format!(r#"{{"hide-dms-while-sharing":{{"libraries":["{hash}"],"running":[]}}}}"#),
    ).unwrap();
+   // Left from 0.1.0, which could hide all of Discord.
+   std::fs::write(
+      home.join("plugins.json"),
+      r#"{"settings":{"hide-dms-while-sharing":{"everything":true}}}"#,
+   ).unwrap();
    app.restart();
    for _ in 0..3 {
       stream(app, "STREAM_CREATE", app.me());

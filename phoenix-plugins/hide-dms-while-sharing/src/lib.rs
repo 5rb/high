@@ -26,19 +26,12 @@ const ADDRESS: &str = "https://high.invalid/hide-dms-while-sharing.dll";
 #[derive(sunbird_sdk::Settings)]
 struct Options {
    #[setting(
-      key = "everything",
-      title = "Hide all of Discord",
-      description = "The whole time you share, not only while a DM is open",
-      default = false
-   )]
-   everything: bool,
-   #[setting(
       key = "quiet",
       title = "Silence DM notifications",
       description = "While you share, DMs arrive as silent messages, so no banner shows their text",
       default = true
    )]
-   quiet:      bool,
+   quiet: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, sunbird_sdk::Tag)]
@@ -105,7 +98,7 @@ fn tell() {
       call("share", "off");
       return;
    }
-   match call("share", if Options::load().everything { "all" } else { "dms" }).as_deref() {
+   match call("share", "dms").as_deref() {
       Some("ok") => {
          if !STATE.with_borrow_mut(|state| std::mem::replace(&mut state.told, true)) {
             toast("Viewers can't see your DMs");
@@ -166,7 +159,7 @@ struct HideDmsWhileSharing;
    platform: ["windows-x86_64"],
    settings: Options,
    description: "While you share your screen, viewers see a blur instead of your DMs. You still see them",
-   version: "0.1.0",
+   version: "0.2.0",
    min_sunbird: "2026.12.19.2012",
    author: "high",
    warning: "Runs its own native code inside Discord to hide its window from screen captures",

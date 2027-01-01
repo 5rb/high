@@ -26,7 +26,8 @@ unsafe extern "system" {
    fn IsWindowVisible(window: Handle) -> i32;
    fn GetWindow(window: Handle, which: u32) -> Handle;
    fn GetWindowLongW(window: Handle, which: i32) -> i32;
-   fn FindWindowW(class: *const u16, title: *const u16) -> Handle;
+   fn FindWindowExW(parent: Handle, after: Handle, class: *const u16, title: *const u16) -> Handle;
+   fn GetWindowThreadProcessId(window: Handle, process: *mut u32) -> u32;
 }
 #[link(name = "gdi32")]
 unsafe extern "system" {
@@ -115,7 +116,18 @@ fn layer(top: bool) {
    unsafe { SetWindowPos(ptr::with_exposed_provenance_mut(WINDOW.load(Ordering::Acquire)), after, 0, 0, 0, 0, 0x0013) };
    pause(200);
 }
-fn stand_in() -> Handle { unsafe { FindWindowW(utf16("HighStandIn").as_ptr(), ptr::null()) } }
+/// This process's stand-in. A Discord that really shares has its own.
+fn stand_in() -> Handle {
+   let (name, mut found) = (utf16("HighStandIn"), ptr::null_mut());
+   loop {
+      let mut process = 0;
+      unsafe {
+         found = FindWindowExW(ptr::null_mut(), found, name.as_ptr(), ptr::null());
+         GetWindowThreadProcessId(found, &raw mut process);
+      }
+      if found.is_null() || process == std::process::id() { return found; }
+   }
+}
 
 /// The first window to be seen behind ours is the stand-in.
 fn behind() {

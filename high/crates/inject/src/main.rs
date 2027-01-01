@@ -8,11 +8,11 @@
 //! code. Quit Discord first: a second instance hands off to the running one
 //! and exits.
 //!
-//! Without a DLL argument it installs itself to `%LOCALAPPDATA%\Sunbird` with
-//! Start Menu and Desktop shortcuts, and fetches the site's newest
-//! `phoenix.dll` there before each launch, replacing itself first when the
-//! site ships a newer launcher. Discord's own files stay untouched, so its
-//! updates never undo Sunbird. `--uninstall` removes both.
+//! Without a DLL argument it installs itself to `%LOCALAPPDATA%\high` with
+//! Start Menu and Desktop shortcuts, and puts the `phoenix.dll` and plugins it
+//! carries in place before each launch. Once installed it offers a newer high
+//! from GitHub, see `update.rs`. Discord's own files stay untouched, so its
+//! updates never undo high. `--uninstall` removes both.
 //!
 //! `--channel <stable|prerelease>`, or `SUNBIRD_CHANNEL`, saves the update
 //! channel in `launcher.conf` before the download, so an install whose
@@ -40,6 +40,7 @@
 #[cfg(any(windows, test))] mod loaders;
 #[cfg(windows)] mod plugins;
 #[cfg(windows)] mod shortcuts;
+#[cfg(windows)] mod update;
 #[cfg(any(windows, test))] mod version_info;
 
 #[cfg(windows)]
@@ -1160,6 +1161,11 @@ mod windows {
       } else {
          home.join("high.exe")
       };
+      // Not while Discord runs, which would keep the high it has, nor before
+      // this one is installed with its shortcuts.
+      if !installing && explicit.is_none() && !no_runtime && running(&exe, false).is_empty() && updated(&home) {
+         return Ok(());
+      }
       let dll = if let Some(path) = &explicit {
          PathBuf::from(path)
       } else {
@@ -1216,6 +1222,47 @@ mod windows {
          "high couldn't start Discord. If an antivirus blocked it, allow high and open it \
           again.",
       )
+   }
+
+   /// Offers a newer high when there is one. True once that one is starting in
+   /// place of this launcher. Any failure leaves this one to start Discord.
+   fn updated(home: &Path) -> bool {
+      crate::update::clean(home);
+      let Some(update) = crate::update::find(home) else {
+         return false;
+      };
+      let version = &update.version;
+      if !ask(&format!(
+         "high {version} is ready. Update now?\n\nYou have {}. Your settings stay as they are.\n\n\
+          أكو نسخة جديدة من high. تحدّث هسه؟ إعداداتك تبقى مثل ما هي.",
+         crate::update::RELEASE.unwrap_or_default()
+      )) {
+         crate::update::declined(home, &update);
+         return false;
+      }
+      let fresh = match progress(
+         &format!("Updating high to {version}"),
+         "Downloading from GitHub...",
+         |progress| crate::update::download(home, &update, progress),
+      ) {
+         // Canceled. The worker removed what it had.
+         None => return false,
+         Some(Ok(fresh)) => fresh,
+         Some(Err(err)) => {
+            alert(&describe(&err.context(
+               "high couldn't download the update. Discord starts with the high you have.",
+            )));
+            return false;
+         },
+      };
+      let args: Vec<OsString> = env::args_os().skip(1).collect();
+      if let Err(err) = crate::update::switch(&home.join("high.exe"), &fresh, &args) {
+         alert(&format!(
+            "high couldn't start the update. Discord starts with the high you have.\n\nDetails: {err}"
+         ));
+         return false;
+      }
+      true
    }
 
    /// `--install-discord`: installs the build the user picks in place of the
@@ -1521,8 +1568,8 @@ mod windows {
    }
 
    /// Copies this launcher into `home`, adds its shortcuts once, and puts the
-   /// `phoenix.dll` it carries beside it. Nothing is downloaded: a new version
-   /// comes only with a newer launcher the user runs.
+   /// `phoenix.dll` it carries beside it. A new version comes with a newer
+   /// launcher, which the user opens or `updated` gets.
    fn install(home: &Path, app: &Path) -> misstep::Result<PathBuf> {
       fs::create_dir_all(home)?;
       let launcher = home.join("high.exe");

@@ -16,7 +16,7 @@ Plugins for **Discord Phoenix**, Discord's native Rust client, on Windows. One s
 
 - ويندوز ممكن يطلع تحذير لأن الملف ما عليه توقيع رقمي.
 - بعض البلوقنات تطلب موافقتك على **Allow Native Code** لأنها تشغّل كود داخل دسكورد.
-- high ما يحدّث نفسه. النسخ الجديدة تنزل هنا بصفحة Releases.
+- من تنزل نسخة جديدة، high يسألك إذا تريد تحدّث وقت تفتح دسكورد. ما ينزّل شي قبل ما توافق.
 - **للحذف:** شغّل `%LOCALAPPDATA%\high\high.exe --uninstall`
 
 </div>
@@ -30,7 +30,7 @@ Plugins for **Discord Phoenix**, Discord's native Rust client, on Windows. One s
 
 - Windows may show a warning, because the file is not signed.
 - Some plugins ask you to **Allow Native Code**, since they run their own code inside Discord.
-- high never updates itself. New versions appear under Releases.
+- When a new version is out, high asks if you want it when you open Discord. Nothing is downloaded before you say yes.
 - To remove it, run `%LOCALAPPDATA%\high\high.exe --uninstall`.
 
 It is tested with the Discord builds in [`high/web/discord.json`](high/web/discord.json). Other builds may break plugins.

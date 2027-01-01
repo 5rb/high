@@ -3,7 +3,7 @@
 high is a modified build of [Sunbird](https://github.com/sunbird-tools/sunbird) by sunbird-tools, made on 2026-12-23
 from its `prerelease` branch at commit 3b302f7. Like Sunbird, it is licensed under the EUPL 1.2 (see `LICENSE`).
 
-What changed: the name and icon people see, a launcher that carries its own loader and never updates itself from
+What changed: the name and icon people see, a launcher that carries its own loader and updates from high's GitHub page, never from
 Sunbird's servers, and the tested Discord builds, which are fixed at build time. Report high's problems to whoever made
 your build, not to Sunbird. Sunbird's own README follows.
 
