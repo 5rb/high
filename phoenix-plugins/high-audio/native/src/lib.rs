@@ -1,6 +1,6 @@
 //! Leaves out the filters Discord puts on your microphone: noise removal, echo
-//! removal and the bass cut. It never touches Discord's gain, so your volume
-//! stays what it was. Only when the user switches the tone on does it change
+//! removal and the bass cut. Discord's automatic gain stays, so your volume is
+//! what it was, until the user has that left out too. Only when the user switches the tone on does it change
 //! the sound itself, right before Discord encodes it.
 //!
 //! The functions are found by the code in them. On a Discord build where any
@@ -28,9 +28,10 @@ use tone::Tone;
 
 const ABI_VERSION: u32 = 1;
 const ENGINE: &str = "discord_media_core.dll";
-/// In the settings the engine takes: whether echo removal is on, and the
-/// strength of noise removal, 0xFF for none.
+/// In the settings the engine takes: whether echo removal and the automatic
+/// gain are on, and the strength of noise removal, 0xFF for none.
 const ECHO: usize = 0xEC;
+const GAIN: usize = 0xED;
 const NOISE: usize = 0xFA;
 /// In what the sound processor takes: whether the bass cut is on.
 const CUT: usize = 0x6C;
@@ -58,8 +59,9 @@ pub type Reply = unsafe extern "C" fn(slot: *mut c_void, bytes: *const u8, len: 
 static API: RwLock<Option<Api>> = RwLock::new(None);
 /// Counts loads and unloads, so a thread from an earlier load stops.
 static LOAD: AtomicU32 = AtomicU32::new(0);
-/// Which filters to leave out: noise removal, echo removal, the bass cut.
-static OUT: [AtomicBool; 3] = [const { AtomicBool::new(false) }; 3];
+/// Which filters to leave out: noise removal, echo removal, the bass cut,
+/// the automatic gain.
+static OUT: [AtomicBool; 4] = [const { AtomicBool::new(false) }; 4];
 static WORKS: AtomicBool = AtomicBool::new(false);
 /// Whether the tone is wanted, and whether it can be had.
 static TONE: AtomicBool = AtomicBool::new(false);
@@ -165,6 +167,9 @@ unsafe extern "system" fn settings(out: *mut u8, state: *mut u8) -> usize {
          }
          if OUT[1].load(Ordering::Acquire) {
             out.add(ECHO).write(0);
+         }
+         if OUT[3].load(Ordering::Acquire) {
+            out.add(GAIN).write(0);
          }
       }
    }
@@ -286,8 +291,8 @@ pub extern "C" fn sunbird_native_unload() {
    });
 }
 
-/// Takes four digits, 1 to leave a filter out: noise removal, echo removal,
-/// the bass cut. The last is 1 to switch the tone on. Replies two, 1 once the
+/// Takes five digits, 1 to leave a filter out: noise removal, echo removal,
+/// the bass cut, the automatic gain. The last is 1 to switch the tone on. Replies two, 1 once the
 /// filters and the tone can be had on this Discord build.
 ///
 /// # Safety

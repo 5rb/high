@@ -3,7 +3,7 @@
 //!
 //! They go into the home the loader reads, each turned off until the user
 //! turns it on. Later starts leave them alone until a launcher with other
-//! plugins comes, and one the user removed stays removed.
+//! plugins comes. That one brings back any that are missing, turned off.
 
 use std::{
    collections::BTreeSet,
@@ -91,13 +91,7 @@ fn place_files(home: &Path, plugins: &Files, libraries: &Files) -> io::Result<()
       .collect();
    let file = |name: &str| dir.join(format!("{name}.wasm"));
    let there = |name: &str| file(name).exists();
-   let removed = |name: &String| record.contains(name) && !there(name);
-   let wanted: Files = plugins
-      .iter()
-      .filter(|(name, _)| !removed(name))
-      .cloned()
-      .collect();
-   let fresh: Vec<&str> = wanted
+   let fresh: Vec<&str> = plugins
       .iter()
       .map(|(name, _)| name.as_str())
       .filter(|name| !there(name))
@@ -109,7 +103,7 @@ fn place_files(home: &Path, plugins: &Files, libraries: &Files) -> io::Result<()
    for (_, bytes) in libraries {
       write(&native.join(format!("{}.dll", hash(bytes))), bytes)?;
    }
-   for (name, bytes) in &wanted {
+   for (name, bytes) in plugins {
       write(&file(name), bytes)?;
    }
    record.extend(plugins.iter().map(|(name, _)| name.clone()));
@@ -196,7 +190,7 @@ mod tests {
       place_files(&home, &files(&[("a", "2"), ("b", "2"), ("c", "2")]), &Vec::new()).unwrap();
       let read = |name: &str| fs::read_to_string(home.join(name)).ok();
       assert_eq!(read("plugins/a.wasm").as_deref(), Some("2"));
-      assert_eq!(read("plugins/b.wasm"), None);
+      assert_eq!(read("plugins/b.wasm").as_deref(), Some("2"));
       assert_eq!(read("plugins/mine.wasm").as_deref(), Some("mine"));
       let choices: Value = serde_json::from_str(&read("plugins.json").unwrap()).unwrap();
       assert_eq!(

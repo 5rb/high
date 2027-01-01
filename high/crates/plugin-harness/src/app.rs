@@ -1305,6 +1305,11 @@ impl App {
       self.host
    }
 
+   #[must_use]
+   pub const fn session(&self) -> &Session {
+      &self.session
+   }
+
    /// The signed-in user.
    #[must_use]
    pub const fn me(&self) -> u64 {

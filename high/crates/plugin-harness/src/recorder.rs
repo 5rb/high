@@ -1198,7 +1198,7 @@ impl Platform for Recorder {
 
    fn save_path(&self, suggested: &str) -> Result<Option<PathBuf>, UiRefusal> {
       self.asked(format!("save_path {suggested}"), Host::desktop_ui)?;
-      Ok(None)
+      Ok(Some(std::env::temp_dir().join(format!("high-test-{suggested}"))))
    }
 
    fn font_families(&self) -> Result<Vec<String>, LookError> {

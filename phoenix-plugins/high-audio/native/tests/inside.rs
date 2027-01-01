@@ -8,7 +8,7 @@ use std::{
    sync::{Mutex, atomic::AtomicPtr},
 };
 
-use high_audio_native::{Api, Found, image::Image, install_at, filters, tone::Tone, sunbird_native_init, sunbird_native_unload};
+use high_audio_native::{Api, Found, image::{Image, pattern}, install_at, filters, tone::Tone, sunbird_native_init, sunbird_native_unload};
 use phoenix_hook::{Hook as _, Inline};
 
 #[link(name = "kernel32")]
@@ -120,7 +120,10 @@ fn leaves_out_the_filters_and_nothing_else() {
    let settings: Fill = unsafe { transmute(base.add(found.settings)) };
    let processor: Fill = unsafe { transmute(base.add(found.processor)) };
    let encode: Encode = unsafe { transmute(base.add(found.encode.expect("the encoder"))) };
-   let create: Create = unsafe { transmute(base.add(0xA8_9CA0)) };
+   // `encoder.set_bitrate(64_000)`, in the function that creates one.
+   let image = unsafe { Image::new(base) }.unwrap();
+   let at = image.only(&pattern("41 B8 02 00 00 00 41 B9 00 FA 00 00 E8")).expect("the encoder's maker");
+   let create: Create = unsafe { transmute(base.add(image.function(at).unwrap().start)) };
    let voice = speech();
    let plain = packets(create, encode, 0, &voice);
    assert!(plain.iter().filter(|packet| packet.len() > 40).count() > 30, "too little was encoded");
@@ -137,7 +140,7 @@ fn leaves_out_the_filters_and_nothing_else() {
       }
       std::thread::sleep(std::time::Duration::from_millis(50));
    }
-   assert_eq!(ask("0000"), "11");
+   assert_eq!(ask("00000"), "11");
    let _ = install_at;
    assert!(both() == before, "it changes something with every switch off");
 
@@ -151,15 +154,18 @@ fn leaves_out_the_filters_and_nothing_else() {
       }
       places.into_iter().collect::<Vec<_>>()
    };
-   assert_eq!(changed("1000"), [("processor", 0x77), ("settings", 0xFA)]);
-   assert_eq!(changed("0100"), [("processor", 0x6E), ("processor", 0x70), ("settings", 0xEC)]);
-   assert_eq!(changed("0010"), [("processor", 0x6C)]);
-   assert_eq!(changed("0001"), [], "the tone touches a filter");
-   ask("1110");
+   assert_eq!(changed("10000"), [("processor", 0x77), ("settings", 0xFA)]);
+   assert_eq!(changed("01000"), [("processor", 0x6E), ("processor", 0x70), ("settings", 0xEC)]);
+   assert_eq!(changed("00100"), [("processor", 0x6C)]);
+   let gain = changed("00010");
+   println!("the gain is at {gain:x?}");
+   assert!(gain.contains(&("settings", 0xED)) && gain.iter().filter(|(of, _)| *of == "settings").count() == 1);
+   assert_eq!(changed("00001"), [], "the tone touches a filter");
+   ask("11100");
    for (settings, processor) in both() {
       assert_eq!((settings[0xFA], settings[0xEC]), (0xFF, 0));
       assert_eq!((processor[0x77], processor[0x70], processor[0x6C]), (0xFF, 0, 0));
-      // Discord's gain stays on.
+      // Discord's gain stays on unless asked.
       assert_eq!(settings[0xED], 1);
    }
 
@@ -176,11 +182,11 @@ fn leaves_out_the_filters_and_nothing_else() {
    let wanted = packets(create, encode, 0, &toned);
    assert!(wanted != plain);
    println!("at: tone on");
-   ask("0001");
+   ask("00001");
    assert!(packets(create, encode, 0, &voice) == wanted);
    assert!(packets(create, encode, 1, &voice) == stream, "a stream's sound is left alone");
    println!("at: tone checked");
-   ask("0000");
+   ask("00000");
 
    sunbird_native_unload();
    assert!(both() == before);

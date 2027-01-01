@@ -19,7 +19,7 @@ fn switches(_: &App) -> Vec<(String, bool)> {
 }
 
 scenario!(offers_the_filters_and_a_tone_that_starts_off, |app| {
-   assert_eq!(switches(&app), [("noise".into(), true), ("echo".into(), true), ("cut".into(), true), ("tone".into(), false)]);
+   assert_eq!(switches(&app), [("noise".into(), true), ("echo".into(), true), ("cut".into(), true), ("gain".into(), false), ("tone".into(), false)]);
    app.setting("echo").switch(false);
    app.restart();
    assert_eq!(switches(&app)[1], ("echo".into(), false));
@@ -28,5 +28,5 @@ scenario!(offers_the_filters_and_a_tone_that_starts_off, |app| {
    app.setting("tone").switch(true);
    assert_eq!(app.toasts().len(), 1);
    app.restart();
-   assert_eq!(switches(&app)[3], ("tone".into(), true));
+   assert_eq!(switches(&app)[4], ("tone".into(), true));
 });

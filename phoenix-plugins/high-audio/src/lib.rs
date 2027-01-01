@@ -1,5 +1,5 @@
-//! Leaves out the filters Discord puts on your microphone. The volume is never
-//! touched, and the sound only by the tone, which starts off. `native/` does it
+//! Leaves out the filters Discord puts on your microphone. The volume only
+//! changes without the automatic gain, and the sound by the tone. Both start off. `native/` does it
 //! in Discord's engine, and this is the page.
 
 use std::cell::Cell;
@@ -27,6 +27,9 @@ const FILTERS: [(&str, &str, &str); 3] = [
    ("cut", "Turn off the bass cut", "Discord has no setting of its own for this one"),
 ];
 
+/// Discord's automatic gain, with the filters but off until asked for, since a
+/// quiet microphone sounds quieter without it.
+const GAIN: &str = "gain";
 const TONE: &str = "tone";
 
 fn page() -> Vec<Field> {
@@ -39,15 +42,17 @@ fn page() -> Vec<Field> {
    let filters = FILTERS.iter().map(|&(key, title, description)| {
       switch(key, title, format!("{description}. Rejoin the call after changing it"), true)
    });
+   let gain = "Discord raises and lowers your voice by itself, by up to 24 dB. With this on, others hear the level your microphone really has, which may be quieter. Rejoin the call after changing it";
+   let gain = switch(GAIN, "Turn off automatic gain", gain.to_owned(), false);
    let tone = "Changes how your voice sounds: a bit warmer and clearer, at the same volume. Works at once, no need to rejoin";
-   filters.chain([switch(TONE, "Warmth and clarity", tone.to_owned(), false)]).collect()
+   filters.chain([gain, switch(TONE, "Warmth and clarity", tone.to_owned(), false)]).collect()
 }
 
 /// Whether the tone can be had, once Discord's engine is running.
 fn apply() -> bool {
    let Some(library) = LOADED.get() else { return false };
    let digits: Vec<u8> =
-      FILTERS.iter().map(|(key, ..)| *key).chain([TONE]).map(|key| if matches!(settings::get(key), Value::Switch(true)) { b'1' } else { b'0' }).collect();
+      FILTERS.iter().map(|(key, ..)| *key).chain([GAIN, TONE]).map(|key| if matches!(settings::get(key), Value::Switch(true)) { b'1' } else { b'0' }).collect();
    match native::call(library, "filters", &digits) {
       Ok(works) => works.is_some_and(|works| works.get(1) == Some(&b'1')),
       Err(err) => {
@@ -62,8 +67,8 @@ struct HighAudio;
 #[sunbird_sdk::plugin(
    grants: [native],
    platform: ["windows-x86_64"],
-   description: "Turns off the filters Discord puts on your microphone. Your volume stays as it is, and a warmer, clearer tone is there if you switch it on",
-   version: "0.3.0",
+   description: "Turns off the filters Discord puts on your microphone. Your volume stays as it is unless you turn the automatic gain off, and a warmer, clearer tone is there if you switch it on",
+   version: "0.4.0",
    min_sunbird: "2026.12.19.2012",
    author: "high",
    warning: "Runs its own native code inside Discord to reach its sound engine",
