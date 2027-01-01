@@ -1,0 +1,22 @@
+use plugin_harness::scenario;
+use plugin_harness::Method;
+use serde_json::json;
+use crate::{answer, sent};
+scenario!(asks_then_keeps_other_features, |app| {
+   let server = app.server();
+   let path = format!("/guilds/{}", server.id());
+   answer(app, Method::Get, &path, &json!({ "name": "S", "features": ["COMMUNITY"] }));
+   answer(app, Method::Patch, &path, &json!({}));
+   app.server_actions()[0].press(server);
+   assert_eq!(sent(app).len(), 1, "dismissed");
+   app.pick(1);
+   app.server_actions()[0].press(server);
+   assert_eq!(sent(app).len(), 2, "cancelled");
+   app.pick(0);
+   app.server_actions()[0].press(server);
+   assert_eq!(sent(app).pop(), Some(format!(r#"PATCH {path} {{"features":["COMMUNITY","INVITES_DISABLED"]}}"#)));
+   answer(app, Method::Get, &path, &json!({ "name": "S", "features": ["INVITES_DISABLED", "COMMUNITY"] }));
+   app.pick(0);
+   app.server_actions()[0].press(server);
+   assert_eq!(sent(app).pop(), Some(format!(r#"PATCH {path} {{"features":["COMMUNITY"]}}"#)));
+});

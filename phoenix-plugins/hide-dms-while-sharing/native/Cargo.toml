@@ -1,0 +1,21 @@
+[package]
+name        = "hide-dms-while-sharing-native"
+description = "Keeps Discord's window out of screen captures"
+version     = "0.1.0"
+edition     = "2024"
+license     = "GPL-3.0-or-later"
+publish     = false
+
+# Built on its own: the plugin beside it is wasm, this runs inside Discord.
+[workspace]
+
+[lib]
+crate-type = [ "cdylib", "rlib" ]
+
+[profile.release]
+codegen-units = 1
+lto           = true
+opt-level     = "s"
+strip         = true
+# Every export catches panics, which needs unwinding.
+panic = "unwind"

@@ -1,0 +1,67 @@
+[workspace]
+members  = [
+  "auto-dnd-while-playing",
+  "better-microphone",
+  "client-theme",
+  "copy-emoji-markdown",
+  "copy-file-contents",
+  "copy-user-mention",
+  "custom-rpc",
+  "custom-user-colors",
+  "direct-file-download",
+  "dont-control-me",
+  "expression-manager",
+  "fake-deafen",
+  "follow-user",
+  "force-owner-crown",
+  "friend-invites",
+  "greet-sticker-picker",
+  "high-audio",
+  "hide-dms-while-sharing",
+  "home-typing",
+  "i-love-spam",
+  "i-remember-you",
+  "ignore-activities",
+  "irc-colors",
+  "jump-to-top",
+  "message-click-actions",
+  "message-link-embeds",
+  "mutual-group-dms",
+  "one-ping-per-dm",
+  "pause-invites-forever",
+  "pull-user",
+  "quick-reply",
+  "replace-google-search",
+  "reply-timestamp",
+  "reveal-all-spoilers",
+  "show-badges-in-chat",
+  "show-connections",
+  "show-hidden-channels",
+  "spotify-controls",
+  "spotify-share-commands",
+  "unindent",
+  "user-messages-pronouns",
+  "vc-narrator",
+  "voice-blacklist",
+  "voice-chat-utilities",
+  "voice-download",
+  "whos-watching",
+]
+exclude  = [ "better-microphone/native", "hide-dms-while-sharing/native", "high-audio/native", "vc-narrator/native" ]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+serde_json  = "1"
+sunbird-sdk = { path = "../sunbird/crates/sdk" }
+
+[profile.release]
+codegen-units = 1
+lto           = true
+opt-level     = "z"
+panic         = "abort"
+strip         = true

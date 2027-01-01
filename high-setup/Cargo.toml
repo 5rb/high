@@ -1,0 +1,25 @@
+[package]
+name = "high-setup"
+description = "Installs high and its plugins into Discord Phoenix"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+serde_json = "1"
+sha2 = "0.11"
+lzma-rust2 = { version = "0.25", default-features = false, features = ["optimization", "std", "xz"] }
+
+[build-dependencies]
+lzma-rust2 = { version = "0.25", default-features = false, features = ["encoder", "optimization", "std", "xz"] }
+
+[profile.release.build-override]
+opt-level = 3
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+
+[workspace]

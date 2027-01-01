@@ -1,0 +1,30 @@
+use plugin_harness::scenario;
+use crate::{allow, sent, voice};
+scenario!(goes_where_they_go, |app| {
+   let friend = app.user();
+   allow(app, app.me(), 200);
+   voice(app, app.me(), Some(10), "");
+   voice(app, friend.id(), Some(11), "");
+   app.user_actions()[0].press(friend);
+   let to = |channel: u64| format!(r#"PATCH /guilds/500/members/1 {{"channel_id":"{channel}"}}"#);
+   assert_eq!(sent(app), [to(11)]);
+   voice(app, app.me(), Some(11), "");
+   voice(app, friend.id(), Some(12), "");
+   assert_eq!(sent(app), [to(11), to(12)]);
+   voice(app, app.me(), Some(12), "");
+   voice(app, friend.id(), Some(12), r#","self_mute":true"#);
+   assert_eq!(sent(app).len(), 2, "muting is no move");
+   app.user_actions()[0].press(friend);
+   voice(app, friend.id(), Some(13), "");
+   assert_eq!(sent(app).len(), 2, "no longer followed");
+});
+scenario!(says_so_when_it_cannot, |app| {
+   let friend = app.user();
+   voice(app, friend.id(), Some(11), "");
+   app.user_actions()[0].press(friend);
+   assert!(app.toasts().last().is_some_and(|toast| toast.starts_with("Join a voice channel first")));
+   allow(app, app.me(), 403);
+   voice(app, app.me(), Some(10), "");
+   voice(app, friend.id(), Some(12), "");
+   assert_eq!(app.toasts().last().map(String::as_str), Some("Could not follow them: you don't have permission"));
+});

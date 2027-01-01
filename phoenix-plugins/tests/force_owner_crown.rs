@@ -1,0 +1,21 @@
+use std::time::Duration;
+use phoenix_runtime::Decoration;
+use plugin_harness::{Method, scenario};
+use serde_json::json;
+use crate::{answer, sent};
+scenario!(crowns_the_owner_of_the_open_server, |app| {
+   let (first, second) = (app.server(), app.server());
+   answer(app, Method::Get, &format!("/guilds/{}", first.id()), &json!({ "owner_id": "50" }));
+   answer(app, Method::Get, &format!("/guilds/{}", second.id()), &json!({ "owner_id": "51" }));
+   let crowned = |user| app.decorations(Decoration::MemberName, user).first().map(|drawn| drawn.text());
+   let home = first.channel().open();
+   app.elapse(Duration::from_millis(1200));
+   assert_eq!((crowned(50).as_deref(), crowned(51)), (Some(" 👑"), None));
+   second.channel().open();
+   app.elapse(Duration::from_millis(1200));
+   assert_eq!((crowned(50), crowned(51).as_deref()), (None, Some(" 👑")));
+   home.open();
+   app.elapse(Duration::from_millis(1200));
+   assert!(crowned(50).is_some());
+   assert_eq!(sent(app).len(), 2, "each server is asked about once");
+});
